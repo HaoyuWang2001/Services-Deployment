@@ -83,10 +83,10 @@ mkdir -p "${MC_LOG_DIR}"
 
 export MC_YLT_LOG_PATH="/var/log/mooncake/store/ylt-rpc.log"
 
-export MC_HIFREQ_LOG_SAMPLE_RATE=1
+export MC_HIFREQ_LOG_SAMPLE_RATE=0
 export MC_URMA_LOG_REDIRECT=1                 # 导入urma日志到glog，方便统一采集
 export URMA_LOG_LEVEL=debug                   # urma日志级别
-export GLOG_v=1                               # glog日志级别
+export GLOG_v=0                               # glog日志级别
 
 # ============================================================================
 # Mooncake Client 运行参数
@@ -114,7 +114,7 @@ export MC_URMA_BONDING_MULTIPATH_ENABLE=on
 export MC_UB_NUMA_AFFINITY_ENABLE=on
 export MC_URMA_SET_BONDING_MODE=on
 export MC_URMA_BONDING_MODE=BALANCE
-export MC_URMA_BONDING_LEVEL=PORT
+export MC_URMA_BONDING_LEVEL=IODIE
 
 export MC_USE_TENT=1
 export MC_TENT_CONF="{\"transports\":{\"ub\":{\"enable\":true,\"device_filter\":\"${URMA_DEVICE}\",\"slice_size\":1048576,\"worker_count\":2}}}"

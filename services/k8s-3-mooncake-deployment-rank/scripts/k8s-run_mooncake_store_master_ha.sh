@@ -104,7 +104,7 @@ echo "[INFO] Starting Mooncake Master..."
 # 注意：下方 --enable_oplog 必须保持开启（true），不可改为 false；
 # 该选项与 vsegment 特性耦合，关闭 oplog 将导致 vsegment 无法启用。
 exec "${MOONCAKE_MASTER}" \
-  --default_kv_lease_ttl=300000 \
+  --default_kv_lease_ttl=1000 \
   --default_kv_soft_pin_ttl=300000 \
   --metrics_port=17702 \
   --rpc_port=17701 \
@@ -115,11 +115,6 @@ exec "${MOONCAKE_MASTER}" \
   --rpc_address="${POD_IP}" \
   --enable_metrics_report_to_backend=true \
   --enable_offload=false \
-  --enable_snapshot=false \
-  --enable_snapshot_restore=false \
-  --snapshot_interval_seconds=10 \
-  --snapshot_retention_count=5 \
-  --snapshot_object_store_type="s3" \
   --v=0 \
   --cluster_id=mooncake_cluster_w00921547 \
   --submaster_count=1 \
@@ -127,8 +122,16 @@ exec "${MOONCAKE_MASTER}" \
   --vsegment_auto_plan=true \
   --vsegment_member_count=4 \
   --vsegment_stripe_size=2097152 \
-  --vsegment_member_extent_size=402653184 \
+  --vsegment_member_extent_size=100663296 \
+  --vsegment_initial_count=2 \
   --vsegment_reserved_ratio=0 \
   --io_pattern_cold_eviction=false \
   --io_pattern_tier_down_bytes_per_cycle=0 \
-  --io_pattern_admission_frequency_threshold=1
+  --io_pattern_admission_frequency_threshold=1 \
+  --put_start_discard_timeout_sec=0 \
+  --put_start_release_timeout_sec=0
+#   --enable_snapshot=false \
+#   --enable_snapshot_restore=false \
+#   --snapshot_interval_seconds=10 \
+#   --snapshot_retention_count=5 \
+#   --snapshot_object_store_type="s3" \
