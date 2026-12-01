@@ -155,7 +155,8 @@ class TaskManager:
                     sub.status = "failed"
                     sub.error = "后端进程重启，操作已中断；实例状态已恢复，可重新操作"
                     sub.finished_at = now
-        recovered = self.instances.recover_interrupted_transients()
+        recovered = (self.instances.recover_interrupted_transients()
+                     if self.instances is not None else 0)
         if changed:
             self._persist()
         if changed or recovered:
@@ -223,6 +224,13 @@ class TaskManager:
             service_name, action, nodes, variables or {}, args or [])
         if service is None and action not in ("stop", "delete"):
             raise TaskError(f"服务 {service_name} 配置不存在（已删除），仅支持对实例执行停止/删除")
+        # workspace 未配置时拒绝创建/部署：仓库中的 service.json 不维护部署路径，
+        # 需由部署环境补齐后再操作（查看/停止/删除已有实例不受影响）。
+        if action in ("create", "deploy") and service is not None and not service.has_workspace:
+            raise TaskError(
+                f"服务 {service_name} 未配置 workspace，无法{'创建' if action == 'create' else '部署'}实例；"
+                f"请先在该服务的 service.json 中填写部署根目录"
+            )
         clean_paths: list[str] = []
         if action == "clean":
             for p in (paths or [])[:16]:

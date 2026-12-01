@@ -1,0 +1,19 @@
+{
+  "name": "k8s-4-pressure",
+  "description": "在 Mooncake Pod 中施加 CPU 压力，并在 Kubernetes 节点上部署 NUMA 内存带宽压力",
+  "nodes": [
+    "k8s-controller-16nodes"
+  ],
+  "allow_duplicate_start": false,
+  "workspace": "",
+  "start": {
+    "script": "start.sh",
+    "args": [],
+    "log": "k8s-4-pressure.log"
+  },
+  "stop": {
+    "script": "stop.sh",
+    "timeout": 10
+  },
+  "variables": {}
+}

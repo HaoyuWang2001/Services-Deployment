@@ -44,11 +44,13 @@ _TICK_CMD = "sed 's/.*) //' /proc/$pid/stat 2>/dev/null | awk '{print $20}'"
 
 def build_start_command(service: ServiceConfig, run_id: str, variables: dict[str, str],
                         args: Optional[list[str]] = None) -> str:
-    """启动命令：续写模式——同一实例多次启动共用日志文件，追加前写入分隔符行。
+    """启动命令：每次启动先清空该实例日志，只保留本次启动后的内容。
 
     - args 缺省（None）时使用 service.start.args；实例快照由调用方显式传入
-    - 重定向使用 >>（续写），启动前写 "===== [时间] 实例启动 =====" 分隔符，
-      并紧随一行实际启动命令提示（含参数与变量个数，不含变量值）
+    - 启动前清空 logs/<run_id>/ 下上一次会话的日志与退出码文件（exit_code /
+      exit_codes.log / cleanup_code / cleanup_codes.log），保证重启后只展示新日志
+    - 随后写 "===== [时间] 实例启动 =====" 分隔符 + 实际启动命令提示
+      （含参数与变量个数，不含变量值），运行时输出以 >> 追加到已清空的文件
     - 退出码双写：exit_code（最近一次）+ exit_codes.log（历史，时间+码）
     - 配置了 stop.script 时：start.sh 自然退出（未被杀死）后自动执行 stop.sh
       完成清理（输出与其退出码写入日志，不影响实例自身退出码）
@@ -58,9 +60,11 @@ def build_start_command(service: ServiceConfig, run_id: str, variables: dict[str
     script = shlex.quote(service.start.script)
     effective_args = list(args) if args is not None else list(service.start.args)
     args = " ".join(shlex.quote(str(a)) for a in effective_args)
-    env = ""
-    if variables:
-        env = "env " + " ".join(f"{k}={shlex.quote(str(v))}" for k, v in variables.items()) + " "
+    # SD_RUN_ID 同时注入实例环境：服务脚本据此生成「本实例编译进程」的标识，
+    # stop 时用于精确识别自己的进程（绝不按进程名误杀他人进程）。
+    env_pairs = [f"SD_RUN_ID={shlex.quote(run_id)}"]
+    env_pairs += [f"{k}={shlex.quote(str(v))}" for k, v in variables.items()]
+    env = "env " + " ".join(env_pairs) + " "
     logdir = f"logs/{run_id}"
     logfile = f"{logdir}/{service.start.log}"
     pidfile = f"run/{service.name}.pid"
@@ -73,7 +77,7 @@ def build_start_command(service: ServiceConfig, run_id: str, variables: dict[str
         auto_cleanup = (
             f'echo "===== [$(date \'+%F %T\')] 自动清理 (stop.sh) =====" >> {qlog}; '
             f'echo "\\$ bash {stop_script}" >> {qlog}; '
-            f'cout=$(bash {stop_script} 2>&1); crc=$?; '
+            f'cout=$(SD_RUN_ID={shlex.quote(run_id)} bash {stop_script} 2>&1); crc=$?; '
             f'printf \'%s\\n\' "$cout" >> {qlog}; '
             f'printf \'[stop.sh 退出码=%s]\\n\' "$crc" >> {qlog}; '
             f'echo $crc > {qcc}; echo "[$(date \'+%F %T\')] $crc" >> {qcch}; '
@@ -90,9 +94,16 @@ def build_start_command(service: ServiceConfig, run_id: str, variables: dict[str
     if variables:
         hint_text += f"（变量 {len(variables)} 个）"
     hint = f"printf '%s\\n' {shlex.quote(hint_text)} >> {shlex.quote(logfile)}; "
+    # 每次启动清空该实例上一次会话的日志、退出码与部署心跳文件
+    reset = (
+        f"rm -f {shlex.quote(f'{logdir}/exit_code')} {shlex.quote(f'{logdir}/exit_codes.log')} "
+        f"{shlex.quote(f'{logdir}/cleanup_code')} {shlex.quote(f'{logdir}/cleanup_codes.log')} "
+        f"run/deploy.status; "
+        f": > {shlex.quote(logfile)}; "
+    )
     return (
         f"cd {ws} && mkdir -p {shlex.quote(logdir)} run && "
-        f"{separator}{hint}"
+        f"{reset}{separator}{hint}"
         # setsid：服务进程树独立进程组（$! 即组长），停止时可整组清除。
         f"{{ setsid nohup {env}bash -c {shlex.quote(inner)} "
         f">> {shlex.quote(logfile)} 2>&1 < /dev/null & pid=$!; "
@@ -153,12 +164,19 @@ def build_kill_stop_command(service: ServiceConfig, logfile: Optional[str] = Non
 
 
 def build_stop_script_command(service: ServiceConfig,
-                              variables: dict[str, str] | None = None) -> str:
-    """停止脚本命令；注入变量（实例快照）与启动时的环境保持一致。"""
+                              variables: dict[str, str] | None = None,
+                              run_id: Optional[str] = None) -> str:
+    """停止脚本命令；注入变量（实例快照）与 SD_RUN_ID，与启动时的环境保持一致。
+
+    SD_RUN_ID 使 stop 脚本能定位「该实例启动的编译进程」并精确清理。
+    """
     ws = shell_ws(service.workspace)
-    env = ""
+    pairs: list[str] = []
+    if run_id:
+        pairs.append(f"SD_RUN_ID={shlex.quote(run_id)}")
     if variables:
-        env = "env " + " ".join(f"{k}={shlex.quote(str(v))}" for k, v in variables.items()) + " "
+        pairs += [f"{k}={shlex.quote(str(v))}" for k, v in variables.items()]
+    env = ("env " + " ".join(pairs) + " ") if pairs else ""
     return f"cd {ws} && {env}bash {shlex.quote(service.stop.script)}"
 
 
@@ -494,7 +512,7 @@ async def stop_service(pool: SSHPool, node: Node, service: ServiceConfig,
             code_ref = shell_ws(f"{service.workspace}/logs/{run_id}/cleanup_code")
             codes_ref = shell_ws(f"{service.workspace}/logs/{run_id}/cleanup_codes.log")
         try:
-            res = await pool.run(node, wrap(build_stop_script_command(service, variables), hint=hint,
+            res = await pool.run(node, wrap(build_stop_script_command(service, variables, run_id=run_id), hint=hint,
                                             code_ref=code_ref, codes_ref=codes_ref),
                                  timeout=STOP_SCRIPT_TIMEOUT)
         except SSHError as e:

@@ -1,0 +1,39 @@
+{
+  "name": "k8s-0-mooncake-compile",
+  "description": "复用一台已启动的编译容器完成 Mooncake 编译：容器内拉取指定分支/commit 代码（git config 注入代理）、注入并执行编译脚本。编译成功即完成，产物保留在容器内，不拷贝到宿主机、不删除容器（容器内的 build 缓存与 Go 依赖可跨次复用）。独立流程，不走 push-lab.sh。",
+  "nodes": [
+    "node4-compile"
+  ],
+  "workspace": "",
+  "start": {
+    "script": "run-compile.sh",
+    "args": [],
+    "log": "k8s-0-mooncake-compile.log"
+  },
+  "stop": {
+    "script": "stop-compile.sh",
+    "timeout": 10
+  },
+  "deploy": {
+    "files": [
+      "run-compile.sh",
+      "stop-compile.sh",
+      "build-mooncake.sh"
+    ]
+  },
+  "variables": {
+    "CONTAINER_NAME": "mooncake-compile",
+    "REPO_DIR": "/workspace/Mooncake",
+    "GIT_BRANCH": "",
+    "COMMIT_ID": "",
+    "BUILD_SCRIPT": "build-mooncake.sh",
+    "CONTAINER_SCRIPT_DIR": "/workspace",
+    "PROXY_IP": "",
+    "PROXY_PORT": "3128",
+    "CLEAN_BUILD": "false",
+    "ENABLE_KVTEST": "1",
+    "ENABLE_TENT": "1",
+    "VENV": ""
+  },
+  "allow_duplicate_start": false
+}
