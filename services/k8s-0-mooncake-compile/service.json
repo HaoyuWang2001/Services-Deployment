@@ -22,7 +22,7 @@
     ]
   },
   "variables": {
-    "CONTAINER_NAME": "mooncake-compile",
+    "CONTAINER_NAME": "mooncake-compile-<你的工号>",
     "REPO_DIR": "/workspace/Mooncake",
     "GIT_BRANCH": "",
     "COMMIT_ID": "",

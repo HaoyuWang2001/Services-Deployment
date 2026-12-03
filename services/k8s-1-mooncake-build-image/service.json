@@ -19,7 +19,7 @@
     ]
   },
   "variables": {
-    "COMPILE_CONTAINER": "mooncake-compile",
+    "COMPILE_CONTAINER": "mooncake-compile-<你的工号>",
     "RUNTIME_CONTAINER": "mooncake-runtime-<你的工号>",
     "ARTIFACT_DIR": "",
     "COMMIT_ID": "",
