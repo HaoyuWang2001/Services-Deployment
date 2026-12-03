@@ -51,6 +51,7 @@ export const api = {
   task: (id) => request('GET', `/api/tasks/${id}`),
   instances: () => request('GET', '/api/instances'),
   unlockInstance: (service, node) => request('POST', '/api/instances/unlock', { service, node }),
+  forgetInstance: (service, node) => request('POST', '/api/instances/forget', { service, node }),
   archives: (service, node) =>
     request('GET', `/api/logs/services/${encodeURIComponent(service)}/nodes/${encodeURIComponent(node)}/archives`),
 }

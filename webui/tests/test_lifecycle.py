@@ -596,3 +596,46 @@ def test_stop_ssh_error_rolls_back_transient(tmp_path, monkeypatch):
     assert sub.status == "failed"
     assert tm.instances.get("svc", "n1").state == "running"  # 已回滚，不再卡 stopping
     assert tm.instances.get("svc", "n1").stop_result == "killfail"
+
+
+def test_unknown_node_marks_subtask_failed(tmp_path):
+    """节点配置缺失：子任务必须如实失败，不得被 gather 吞掉后永远停在 running。"""
+    import asyncio
+    from webui.backend.tasks import SubTask
+
+    tm = make_manager(tmp_path)
+    sub = SubTask(node="ghost")
+    asyncio.run(tm._run_subtask(Task(id="tg1", service="svc", action="delete", nodes=["ghost"]),
+                                None, "ghost", sub))
+    assert sub.status == "failed"
+    assert "未知节点" in (sub.error or "")
+    assert sub.finished_at is not None
+
+
+def test_forget_removes_registry_record(tmp_path):
+    """强制移除：仅注销注册表记录；幂等；瞬态拒绝。"""
+    import asyncio
+
+    from fastapi import HTTPException
+
+    from webui.backend.routers.instances import ForgetRequest, forget_instance
+
+    tm = make_manager(tmp_path)
+    svc = tm.store.service("svc")
+    tm.instances.create("svc", "n1", "run-1", "/l", cfg=svc)
+    tm.instances.set_state("svc", "n1", "running")
+
+    req = ForgetRequest(service="svc", node="n1")
+    res = asyncio.run(forget_instance(req, tm.instances))
+    assert res["removed"] is True
+    assert tm.instances.get("svc", "n1") is None
+
+    res2 = asyncio.run(forget_instance(req, tm.instances))
+    assert res2["removed"] is False  # 幂等
+
+    tm.instances.create("svc", "n1", "run-2", "/l", cfg=svc)
+    tm.instances.set_state("svc", "n1", "stopping")
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(forget_instance(req, tm.instances))
+    assert exc.value.status_code == 400
+    assert tm.instances.get("svc", "n1") is not None  # 瞬态不误删

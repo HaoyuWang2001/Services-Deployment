@@ -288,8 +288,10 @@ class TaskManager:
 
     async def _run_subtask(self, task: Task, service: ServiceConfig | None,
                            node_name: str, sub: SubTask) -> None:
-        node = self.store.node(node_name)
         try:
+            # 节点配置缺失也走失败上报（异常若逃逸出 try 会被 _execute 的
+            # gather(return_exceptions=True) 吞掉，子任务将永远停在 running）
+            node = self.store.node(node_name)
             if service is None and task.action not in ("stop", "delete"):
                 raise executor.ExecError(
                     f"服务 {task.service} 配置不存在（已删除），仅支持对实例执行停止/删除")

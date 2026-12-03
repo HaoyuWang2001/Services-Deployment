@@ -77,11 +77,13 @@
           </template>
         </el-table-column>
         <el-table-column prop="log_path" label="日志路径" min-width="200" show-overflow-tooltip />
-        <el-table-column label="操作" width="120">
+        <el-table-column label="操作" width="170">
           <template #default="{ row }">
             <el-button size="small" link type="primary" @click="viewLog(row)">日志</el-button>
             <el-button v-if="TRANSIENT.includes(row.status)" size="small" link type="warning"
                        @click="unlockRow(row)">解除</el-button>
+            <el-button v-if="row.status === 'unknown'" size="small" link type="danger"
+                       @click="forgetRow(row)">强制移除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -198,6 +200,25 @@ async function unlockRow(row) {
     load(true)
   } catch (e) {
     ElMessage.error(`解除失败：${e.message}`)
+  }
+}
+
+// 配置缺失（unknown）实例：只移除管理端记录，不探活/不停止/不清理节点
+async function forgetRow(row) {
+  const reason = row.note ? `\n原因：${row.note}` : ''
+  try {
+    await ElMessageBox.confirm(
+      `将移除实例记录「${row.service}@${row.node}」。${reason}\n`
+      + '该操作不探活、不停止、不清理：节点上的进程与文件会原样保留，请自行确认后再使用。继续？',
+      '强制移除实例记录',
+      { type: 'warning', confirmButtonText: '强制移除', cancelButtonText: '取消' })
+  } catch { return }
+  try {
+    const r = await api.forgetInstance(row.service, row.node)
+    ElMessage.success(r.removed ? '已移除实例记录（节点未做处理）' : '记录本不存在，已同步')
+    load(true)
+  } catch (e) {
+    ElMessage.error(`移除失败：${e.message}`)
   }
 }
 
