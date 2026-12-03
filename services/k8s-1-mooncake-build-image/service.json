@@ -1,6 +1,6 @@
 {
   "name": "k8s-1-mooncake-build-image",
-  "description": "从编译容器内产物根目录（ARTIFACT_DIR + COMMIT_ID 拼出 mooncake-<commit>-<arch>-linux）流式直传到 runtime 容器，打包镜像（含 whl 安装与校验）并导出 tar",
+  "description": "从编译容器内ARTIFACT_DIR获取产物，打包镜像并导出 tar 包",
   "nodes": [],
   "workspace": "",
   "start": {

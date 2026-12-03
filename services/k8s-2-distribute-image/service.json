@@ -1,6 +1,6 @@
 {
   "name": "k8s-2-distribute-image",
-  "description": "从编译机copy镜像到k8s-controller，导入主镜像、memory-pressure 镜像（读取节点本地 tar，可由变量跳过）和 pause 镜像",
+  "description": "从编译机scp镜像，发布并导入各镜像",
   "nodes": [
     "k8s-controller-2nodes",
     "k8s-controller-16nodes"

@@ -1,6 +1,6 @@
 {
   "name": "k8s-0-mooncake-compile",
-  "description": "复用一台已启动的编译容器完成 Mooncake 编译：容器内拉取指定分支/commit 代码（git config 注入代理）、注入并执行编译脚本。编译成功即完成，产物保留在容器内，不拷贝到宿主机、不删除容器（容器内的 build 缓存与 Go 依赖可跨次复用）。独立流程，不走 push-lab.sh。",
+  "description": "拉取代码、注入并执行编译脚本，编译产物保留在容器内",
   "nodes": [
     "node4-compile"
   ],
