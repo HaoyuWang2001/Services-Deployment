@@ -25,7 +25,8 @@
     "BASE_IMAGE": "mooncake-runtime-w00921547-base:latest",
     "PROXY_IP": "",
     "PROXY_PORT": "3128",
-    "OUTPUT_IMAGE_NAME": "mooncake-runtime",
+    "OUTPUT_IMAGE_NAME": "mooncake-runtime-<你的工号>",
+    "RUNTIME_CONTAINER": "mooncake-runtime-<你的工号>",
     "TAR_OUTPUT_DIR": ""
   },
   "allow_duplicate_start": false

@@ -34,9 +34,9 @@
 #   BASE_IMAGE         (mooncake-runtime-w00921547-base:latest)
 #   PROXY_IP           (空 = 不使用代理)             pip 安装时的代理地址（常变，运行期传入）
 #   PROXY_PORT         (3128)
-#   OUTPUT_IMAGE_NAME  (mooncake-runtime；打包镜像名，docker commit 与 tar 导出使用)
+#   OUTPUT_IMAGE_NAME  (mooncake-runtime-<你的工号>；打包镜像名，各人按工号填写，docker commit 与 tar 导出使用)
+#   RUNTIME_CONTAINER  (mooncake-runtime-<你的工号>；各人按工号填写，运行时自动追加 -<COMMIT_ID>)
 #   TAR_OUTPUT_DIR     【必填】tar 包导出目录（无默认值，未填则预检报错退出）
-#   RUNTIME_CONTAINER  (mooncake-runtime-w00921547；运行时自动追加 -<COMMIT_ID>)
 #   PIP_NO_PROXY       (192.168.0.0/16,141.0.0.0/8,10.0.0.0/8,172.16.0.0/12,
 #                       127.0.0.1,localhost,local,.local)
 #
@@ -55,8 +55,8 @@ BASE_IMAGE="${BASE_IMAGE:-mooncake-runtime-w00921547-base:latest}"
 PROXY_IP="${PROXY_IP:-}"
 PROXY_PORT="${PROXY_PORT:-3128}"
 TAR_OUTPUT_DIR="${TAR_OUTPUT_DIR:-}"        # 必填
-RUNTIME_CONTAINER="${RUNTIME_CONTAINER:-mooncake-runtime-w00921547}"
-IMAGE_NAME="${OUTPUT_IMAGE_NAME:-mooncake-runtime}"   # 打包镜像名（可由实例变量覆盖）
+RUNTIME_CONTAINER="${RUNTIME_CONTAINER:-mooncake-runtime-<你的工号>}"
+IMAGE_NAME="${OUTPUT_IMAGE_NAME:-mooncake-runtime-<你的工号>}"   # 打包镜像名（可由实例变量覆盖）
 # runtime 容器内落地根：固定写死，忽略外部注入的同名变量（instance 变量覆盖也不生效）
 MOONCAKE_OUTPUTS="/home/Mooncake/outputs"
 PIP_NO_PROXY="${PIP_NO_PROXY:-192.168.0.0/16,141.0.0.0/8,10.0.0.0/8,172.16.0.0/12,127.0.0.1,localhost,local,.local}"
@@ -103,6 +103,15 @@ command -v docker >/dev/null 2>&1 || { ERROR "未找到 docker"; exit 1; }
     ERROR "TAR_OUTPUT_DIR 必须传入（tar 包导出目录，创建实例时在「变量覆盖」中填写）"
     exit 1
 }
+
+# 工号占位值拦截：忘了改成自己的工号 → 预检直接报清晰错误，
+# 而不是带着 "<你的工号>" 走到 docker run 才因非法容器/镜像名失败
+for VAR_NAME in RUNTIME_CONTAINER OUTPUT_IMAGE_NAME; do
+    if [[ "${!VAR_NAME}" == *"<"* || "${!VAR_NAME}" == *">"* ]]; then
+        ERROR "${VAR_NAME} 仍是占位值（mooncake-runtime-<你的工号>）：请改为你的实际工号（如 mooncake-runtime-w00921547）"
+        exit 1
+    fi
+done
 
 # ARTIFACT_DIR 必填：编译容器内的产物根目录（绝对路径）
 [[ -n "${ARTIFACT_DIR}" ]] || {
