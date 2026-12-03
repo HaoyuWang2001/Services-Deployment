@@ -34,9 +34,9 @@
 #   BASE_IMAGE         (mooncake-runtime-w00921547-base:latest)
 #   PROXY_IP           (空 = 不使用代理)             pip 安装时的代理地址（常变，运行期传入）
 #   PROXY_PORT         (3128)
+#   OUTPUT_IMAGE_NAME  (mooncake-runtime；打包镜像名，docker commit 与 tar 导出使用)
 #   TAR_OUTPUT_DIR     【必填】tar 包导出目录（无默认值，未填则预检报错退出）
 #   RUNTIME_CONTAINER  (mooncake-runtime-w00921547；运行时自动追加 -<COMMIT_ID>)
-#   IMAGE_NAME         (mooncake-runtime-w00921547；脚本内固定)
 #   PIP_NO_PROXY       (192.168.0.0/16,141.0.0.0/8,10.0.0.0/8,172.16.0.0/12,
 #                       127.0.0.1,localhost,local,.local)
 #
@@ -56,7 +56,7 @@ PROXY_IP="${PROXY_IP:-}"
 PROXY_PORT="${PROXY_PORT:-3128}"
 TAR_OUTPUT_DIR="${TAR_OUTPUT_DIR:-}"        # 必填
 RUNTIME_CONTAINER="${RUNTIME_CONTAINER:-mooncake-runtime-w00921547}"
-IMAGE_NAME="${IMAGE_NAME:-mooncake-runtime-w00921547}"
+IMAGE_NAME="${OUTPUT_IMAGE_NAME:-mooncake-runtime}"   # 打包镜像名（可由实例变量覆盖）
 # runtime 容器内落地根：固定写死，忽略外部注入的同名变量（instance 变量覆盖也不生效）
 MOONCAKE_OUTPUTS="/home/Mooncake/outputs"
 PIP_NO_PROXY="${PIP_NO_PROXY:-192.168.0.0/16,141.0.0.0/8,10.0.0.0/8,172.16.0.0/12,127.0.0.1,localhost,local,.local}"
