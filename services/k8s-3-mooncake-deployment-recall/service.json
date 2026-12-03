@@ -29,7 +29,8 @@
     ]
   },
   "variables": {
-    "IMAGE_NAME": "mooncake-runtime",
+    "IMAGE_NAME": "mooncake-runtime-<你的工号>",
+    "MOONCAKE_LOG_PATH": "/home/<你的工号>/mooncake-logs/recall",
     "TAG": "latest",
     "MOONCAKE_NAMESPACE": "mooncake-recall",
     "STORE_PER_NODE": "2"
