@@ -22,9 +22,11 @@
 #  12. 清理 runtime 容器并汇总（镜像与 tar 保留）
 #
 # 失败语义（部署工具集成，run-to-completion 任务）：
-#   - 任一步失败 → 非零退出 → 实例显示异常(码)；stop 无脚本，无副作用
+#   - 任一步失败 → 非零退出 → 实例显示异常(码)
 #   - 成功：删除 runtime 容器；失败：保留 runtime 容器便于排查
 #     （产物只在容器内，需要时按 on_error 打印的命令手动 docker cp 取回）
+#   - stop.sh 负责「停止 / 删除实例」时清理容器；失败现场通过 run/keep-runtime-container
+#     标记文件保留，stop.sh 见到匹配标记时只提示不删除（避免产物随容器一起丢失）
 #
 # 环境变量（可被实例变量覆盖）：
 #   COMPILE_CONTAINER  (mooncake-compile)
@@ -47,6 +49,9 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# 失败现场标记：写有容器名时，stop.sh 在停止/删除实例时不会删该容器
+# （产物只在容器内，删了容器就取不回来）；构建成功后清除。
+KEEP_MARKER="${SCRIPT_DIR}/run/keep-runtime-container"
 
 COMPILE_CONTAINER="${COMPILE_CONTAINER:-mooncake-compile}"
 ARTIFACT_DIR="${ARTIFACT_DIR:-}"            # 必填；产物根目录
@@ -82,6 +87,13 @@ on_error() {
     ERROR "排查：docker logs ${RUNTIME_CONTAINER} 2>&1 | tail -100"
     ERROR "     docker inspect ${RUNTIME_CONTAINER}"
     ERROR "取回产物：docker cp ${RUNTIME_CONTAINER}:${MOONCAKE_OUTPUTS}/${ARTIFACT_NAME:-<产物目录名>} ./"
+    # 容器实际存在时才落标记：预检阶段失败没有容器，不该拦住 stop.sh 的正常清理
+    if docker inspect "${RUNTIME_CONTAINER}" >/dev/null 2>&1; then
+        mkdir -p "$(dirname "${KEEP_MARKER}")"
+        printf '%s\n' "${RUNTIME_CONTAINER}" > "${KEEP_MARKER}"
+        ERROR "已标记失败现场（${KEEP_MARKER}）：停止/删除实例不会删除该容器"
+        ERROR "排查完成后清理：docker rm -f ${RUNTIME_CONTAINER} && rm -f ${KEEP_MARKER}"
+    fi
     exit "$rc"
 }
 trap on_error ERR
@@ -378,6 +390,8 @@ INFO "tar 校验通过（含 manifest.json）"
 STEP "清理并汇总"
 
 docker rm -f "${RUNTIME_CONTAINER}" >/dev/null 2>&1 || true
+# 成功路径不保留失败现场标记（构建已完成，容器与产物都不需要再留）
+rm -f "${KEEP_MARKER}"
 
 echo
 echo "============================================================"

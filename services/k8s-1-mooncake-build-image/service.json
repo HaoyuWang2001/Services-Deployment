@@ -9,13 +9,15 @@
     "log": "k8s-1-mooncake-build-image.log"
   },
   "stop": {
+    "script": "stop.sh",
     "timeout": 10
   },
   "deploy": {
     "files": [
       "build-mooncake-runtime-image.sh",
       "check-mooncake-ldd.sh",
-      "check-mooncake-wheel.sh"
+      "check-mooncake-wheel.sh",
+      "stop.sh"
     ]
   },
   "variables": {
