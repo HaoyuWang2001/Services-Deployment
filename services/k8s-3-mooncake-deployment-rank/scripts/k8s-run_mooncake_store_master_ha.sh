@@ -128,10 +128,6 @@ exec "${MOONCAKE_MASTER}" \
   --io_pattern_cold_eviction=false \
   --io_pattern_tier_down_bytes_per_cycle=0 \
   --io_pattern_admission_frequency_threshold=1 \
-  --put_start_discard_timeout_sec=0 \
-  --put_start_release_timeout_sec=1
-#   --enable_snapshot=false \
-#   --enable_snapshot_restore=false \
-#   --snapshot_interval_seconds=10 \
-#   --snapshot_retention_count=5 \
-#   --snapshot_object_store_type="s3" \
+  --default_kv_lease_ttl=1s \
+  --put_start_discard_timeout_sec=5 \
+  --put_start_release_timeout_sec=6
