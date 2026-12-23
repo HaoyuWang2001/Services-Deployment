@@ -128,7 +128,12 @@ wait_rollout() {
         return 1
     fi
 
-    INFO "${description} 已全部 Ready！"
+    INFO "${description} Ready"
+
+    if [[ "$description" == "Master" ]]; then
+        INFO "进入 Master 容器：kubectl exec -it -n ${MOONCAKE_NAMESPACE} deploy/mooncake-master -- /bin/sh"
+        INFO "进入 GLOG   目录：cd /var/log/mooncake/master"
+    fi
 }
 
 # ============================================================
